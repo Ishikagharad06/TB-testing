@@ -1,0 +1,7 @@
+data/
+models/
+*.npz
+*.log
+*.onnx
+__pycache__/
+.env
