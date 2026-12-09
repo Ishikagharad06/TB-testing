@@ -1,0 +1,19 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<body style="font-family:sans-serif;text-align:center;padding:20px">
+<h2>Cough Detector (research demo)</h2>
+<button id=b style="font-size:20px;padding:14px 28px">Start listening</button>
+<h1 id=c>0</h1><p>coughs detected</p><p id=s></p><p>TB risk score: <b id=r>-- (model pending)</b></p>
+<small>Research demo only. Not a medical diagnosis.</small>
+<script>
+let total=0, buf=[];
+b.onclick=async()=>{
+ const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+ const ctx=new AudioContext({sampleRate:16000}); const src=ctx.createMediaStreamSource(st);
+ const node=ctx.createScriptProcessor(4096,1,1);
+ node.onaudioprocess=async e=>{
+  buf.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  if(buf.length*4096>=32000){ const a=new Float32Array(buf.length*4096); buf.forEach((x,i)=>a.set(x,i*4096)); buf=[];
+   const j=await (await fetch('/analyze',{method:'POST',body:a.buffer})).json();
+   total+=j.coughs; c.textContent=total; s.textContent=j.coughs?'cough detected!':'listening...';}};
+ src.connect(node); node.connect(ctx.destination); b.disabled=true;};
+</script>
